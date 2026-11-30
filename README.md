@@ -67,8 +67,10 @@ In **Admin → Nests → your Garry's Mod egg**:
 
 1. **Configuration → Docker Images**: add a line, keeping the stock image for easy rollback:
    ```
-   GMod + git|ghcr.io/filipovskis/gmod-git-yolk:latest
+   GMod with git|ghcr.io/filipovskis/gmod-git-yolk:latest
    ```
+   The display name before `|` may only contain letters, digits, spaces and `- . / #`.
+   Characters like `+` make the panel reject the field ("The docker images format is invalid").
 2. **Variables**: create the variables below. Keep "Users Can Edit" **off**: whoever can change
    the repository or branch can run any code on the server.
 
@@ -89,7 +91,7 @@ whether to run the SteamCMD game update.
 Every existing server keeps its own copy of the egg settings, so for each one:
 
 1. Take a backup (**Backups → Create Backup**). The first run overwrites tracked files.
-2. **Admin → Servers → server → Startup**: pick `GMod + git` in **Docker Image**, set the
+2. **Admin → Servers → server → Startup**: pick `GMod with git` in **Docker Image**, set the
    variables, keep `GIT_UPDATE` at `0`, save and restart. The console should show
    `[deploy] git update disabled (GIT_UPDATE=0)` and the server starts as before.
 3. Set `GIT_UPDATE` to `1` and restart. The first run downloads the whole tree, so it can take a
