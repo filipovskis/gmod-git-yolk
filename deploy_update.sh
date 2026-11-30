@@ -1,27 +1,27 @@
 #!/bin/bash
-# Обновляет код сервера из git перед стартом srcds.
-# Запускается образом до стандартного entrypoint Pterodactyl.
-# Любая ошибка = сервер стартует на старом коде.
+# Updates the server code from git before srcds starts.
+# The image runs it before the stock Pterodactyl entrypoint.
+# Any failure = the server starts with the code it already has.
 #
-# Переменные (задаются в egg'е):
-#   GIT_UPDATE   1 = обновлять, иначе скрипт ничего не делает
-#   ADDONS_REPO  ssh-адрес репозитория для garrysmod/addons   (пусто = пропустить)
-#   GIT_BRANCH   ветка для addons, по умолчанию main
-#   GM_REPO      ssh-адрес репозитория для garrysmod/gamemodes/<GM_DIR> (пусто = пропустить)
-#   GM_DIR       папка гейммода, по умолчанию darkrp
-#   GM_BRANCH    ветка для гейммода, по умолчанию main
-# Ключи: /home/container/.ssh/addons_key и /home/container/.ssh/gamemode_key
+# Variables (set in the egg):
+#   GIT_UPDATE   1 = update, anything else = do nothing
+#   ADDONS_REPO  SSH address of the repository for garrysmod/addons (empty = skip)
+#   GIT_BRANCH   branch for addons, default main
+#   GM_REPO      SSH address of the repository for garrysmod/gamemodes/<GM_DIR> (empty = skip)
+#   GM_DIR       gamemode folder name, default darkrp
+#   GM_BRANCH    branch for the gamemode, default main
+# Keys: /home/container/.ssh/addons_key and /home/container/.ssh/gamemode_key
 
 if [ "${GIT_UPDATE}" != "1" ]; then
-    echo "[deploy] обновление из git выключено (GIT_UPDATE=${GIT_UPDATE:-не задано})"
+    echo "[deploy] git update disabled (GIT_UPDATE=${GIT_UPDATE:-unset})"
     exit 0
 fi
 
 ROOT=/home/container
 KEYS="$ROOT/.ssh"
 
-# Wings запускает контейнер под uid хоста, которого нет в /etc/passwd,
-# а ssh без такой записи не работает. Подсовываем её только этому скрипту.
+# Wings runs the container as a host uid that has no /etc/passwd entry,
+# and ssh refuses to run without one. Provide it for this script only.
 if ! getent passwd "$(id -u)" >/dev/null; then
     echo "container:x:$(id -u):$(id -g)::$ROOT:/bin/bash" > /tmp/deploy_passwd
     export LD_PRELOAD=libnss_wrapper.so NSS_WRAPPER_PASSWD=/tmp/deploy_passwd NSS_WRAPPER_GROUP=/etc/group
@@ -33,30 +33,30 @@ sync_repo() {
     local DIR="$1" url="$2" key="$3" branch="$4"
 
     if [ -z "$url" ]; then
-        echo "[deploy] $DIR: адрес репозитория не задан, пропуск"
+        echo "[deploy] $DIR: no repository set, skipped"
         return
     fi
     if [ ! -f "$KEYS/$key" ]; then
-        echo "[deploy] нет ключа $KEYS/$key, $DIR пропущен"
+        echo "[deploy] no key at $KEYS/$key, $DIR skipped"
         return
     fi
     chmod 600 "$KEYS/$key"
     mkdir -p "$DIR"
 
-    # Первый запуск: превращаем существующую папку в git-репозиторий на месте.
-    # Файлы, которых нет в репозитории (игнорируемые конфиги, контент), не трогаются.
+    # First run: turn the existing folder into a repository in place.
+    # Ignored files (local configs, content) are never touched.
     if [ ! -d "$DIR/.git" ]; then
-        echo "[deploy] $DIR: первый запуск, создаю репозиторий"
+        echo "[deploy] $DIR: first run, initialising repository"
         g init -q && g remote add origin "$url" || return
     fi
     g remote set-url origin "$url"
     g config core.sshCommand "ssh -i $KEYS/$key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$KEYS/known_hosts"
 
-    echo "[deploy] $DIR: скачиваю ветку $branch"
+    echo "[deploy] $DIR: fetching branch $branch"
     if timeout 600 git -c safe.directory='*' -C "$DIR" fetch -q --depth 1 origin "$branch"; then
         g reset -q --hard FETCH_HEAD && g log -1 --format="[deploy] $DIR: %h %s"
     else
-        echo "[deploy] $DIR: скачать не удалось, старт на старом коде"
+        echo "[deploy] $DIR: fetch failed, starting with the old code"
     fi
 }
 

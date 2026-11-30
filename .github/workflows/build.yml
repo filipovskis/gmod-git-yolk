@@ -1,7 +1,7 @@
 name: Build image
 
-# Собирает образ в ghcr.io/<владелец>/<репозиторий>:latest.
-# Раз в неделю пересобирается, чтобы подтянуть обновления базового образа.
+# Builds and pushes ghcr.io/<owner>/<repo>:latest.
+# Rebuilds weekly to pick up updates of the base image.
 
 on:
   push:

@@ -1,5 +1,5 @@
-# Образ Pterodactyl для Garry's Mod: стандартный ghcr.io/pterodactyl/games:source
-# плюс git и обновление кода из git перед стартом (deploy_update.sh).
+# Pterodactyl image for Garry's Mod: the stock ghcr.io/pterodactyl/games:source
+# plus git, updating the server code from git before start (deploy_update.sh).
 
 FROM ghcr.io/pterodactyl/games:source
 
